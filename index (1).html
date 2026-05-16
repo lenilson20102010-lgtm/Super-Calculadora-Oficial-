@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Animada + Relógio + Apoio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Fundo com Imagens Relaxantes em Transição Suave */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1a1a1a;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Camada para o Carrossel de Imagens de Fundo */
+        .bg-slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .bg-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 2s ease-in-out, transform 10s ease-in-out;
+            transform: scale(1);
+        }
+
+        /* Efeito de zoom lento na imagem ativa para aumentar o relaxamento */
+        .bg-slide.active {
+            opacity: 1;
+            transform: scale(1.06);
+        }
+
+        /* Filtro escuro suave sobre as imagens para destacar a calculadora */
+        .bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Container Principal */
+        .wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            z-index: 2;
+        }
+
+        /* Relógio Funcional - Estilo Premium */
+        .clock-container {
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 60px;
+            padding: 12px 28px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .clock {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 5px;
+            color: #fff;
+        }
+
+        .time {
+            font-size: 3rem;
+            font-weight: 600;
+            letter-spacing: 4px;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #fff, #ffe6b3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .ampm {
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-left: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 30px;
+            letter-spacing: 1px;
+            color: #fff;
+        }
+
+        .date {
+            font-size: 0.8rem;
+            text-align: center;
+            margin-top: 6px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+
+        /* Estrutura da Calculadora (Efeito de Vidro/Glassmorphism) */
+        .calculator {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 25px;
+            border-radius: 25px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            width: 340px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .calculator:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Tela de Exibição */
+        .display {
+            width: 100%;
+            height: 80px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            outline: none;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: #fff;
+            font-size: 2rem;
+            text-align: right;
+            padding: 15px;
+            font-weight: 300;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+
+        .display:focus {
+            border-color: rgba(255, 255, 255, 0.5);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        /* Grade de Botões */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* Estilização dos Botões da Calculadora */
+        .buttons button {
+            padding: 18px;
+            border-radius: 14px;
+            border: none;
+            outline: none;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .buttons button:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .buttons button:active {
+            transform: translateY(1px);
+        }
+
+        /* Cores Especiais para Operadores */
+        .buttons .operator {
+            background: rgba(255, 159, 10, 0.6);
+        }
+
+        .buttons .operator:hover {
+            background: rgba(255, 159, 10, 0.8);
+        }
+
+        .buttons .clear {
+            background: rgba(255, 69, 58, 0.6);
+        }
+
+        .buttons .clear:hover {
+            background: rgba(255, 69, 58, 0.8);
+        }
+
+        .buttons .equal {
+            background: linear-gradient(135deg, rgba(48, 209, 88, 0.7), rgba(32, 180, 70, 0.7));
+            grid-column: span 2;
+        }
+
+        .buttons .equal:hover {
+            background: linear-gradient(135deg, rgba(48, 209, 88, 0.9), rgba(32, 180, 70, 0.9));
+        }
+
+        .buttons .zero {
+            grid-column: span 2;
+        }
+
+        @keyframes buttonPop {
+            0% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+
+        .buttons button:active {
+            animation: buttonPop 0.1s ease;
+        }
+
+        /* Estilização do Botão de Apoio */
+        .support-button-container {
+            margin-top: 10px;
+        }
+
+        .support-button {
+            display: inline-block;
+            padding: 12px 24px;
+            background: rgba(76, 175, 80, 0.3); /* Verde suave com transparência */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .support-button:hover {
+            background: rgba(76, 175, 80, 0.5); /* Verde um pouco mais intenso no hover */
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .support-button:active {
+            transform: translateY(1px);
+        }
+
+        /* Responsividade */
+        @media (max-width: 400px) {
+            .calculator {
+                width: 300px;
+                padding: 18px;
+            }
+            .time {
+                font-size: 2.2rem;
+            }
+            .buttons button {
+                padding: 14px;
+                font-size: 1rem;
+            }
+            .support-button {
+                font-size: 1rem;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fundo com Imagens Rotativas -->
+    <div class="bg-slider" id="bgSlider"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="wrapper">
+        <!-- RELÓGIO FUNCIONAL -->
+        <div class="clock-container">
+            <div class="clock">
+                <span class="time" id="timeDisplay">--:--:--</span>
+                <span class="ampm" id="ampm">--</span>
+            </div>
+            <div class="date" id="dateDisplay">Carregando...</div>
+        </div>
+
+        <!-- Calculadora -->
+        <div class="calculator">
+            <input type="text" class="display" id="display" readonly placeholder="0">
+            
+            <div class="buttons">
+                <!-- Primeira Linha -->
+                <button class="clear" onclick="clearDisplay()" aria-label="Limpar">AC</button>
+                <button onclick="appendValue('(')" class="operator">(</button>
+                <button onclick="appendValue(')')" class="operator">)</button>
+                <button onclick="appendValue('/')" class="operator">÷</button>
+
+                <!-- Segunda Linha -->
+                <button onclick="appendValue('7')">7</button>
+                <button onclick="appendValue('8')">8</button>
+                <button onclick="appendValue('9')">9</button>
+                <button onclick="appendValue('*')" class="operator">×</button>
+
+                <!-- Terceira Linha -->
+                <button onclick="appendValue('4')">4</button>
+                <button onclick="appendValue('5')">5</button>
+                <button onclick="appendValue('6')">6</button>
+                <button onclick="appendValue('-')" class="operator">−</button>
+
+                <!-- Quarta Linha -->
+                <button onclick="appendValue('1')">1</button>
+                <button onclick="appendValue('2')">2</button>
+                <button onclick="appendValue('3')">3</button>
+                <button onclick="appendValue('+')" class="operator">+</button>
+
+                <!-- Quinta Linha -->
+                <button onclick="appendValue('0')" class="zero">0</button>
+                <button onclick="appendValue('.')">.</button>
+                <button onclick="backspace()" class="clear">⌫</button>
+                <button onclick="calculate()" class="equal">=</button>
+            </div>
+        </div>
+
+        <!-- Botão de Apoio -->
+        <div class="support-button-container">
+            <a href="https://mpago.la/1BapV6f" target="_blank" class="support-button">Apoie nosso Projeto 🤝</a>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CARROSSEL DE IMAGENS RELAXANTES ====================
+        // Links de imagens de alta resolução com temática relaxante do Unsplash
+        const images = [
+            'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80', // Praia calma ao pôr do sol
+            'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=1920&q=80', // Floresta verdejante e raios de sol
+            'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=80', // Montanhas enevoadas na manhã
+            'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1920&q=80', // Mar azul sereno
+            'https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&w=1920&q=80'  // Montanhas calmas sob céu estrelado
+        ];
+
+        const slider = document.getElementById('bgSlider');
+        let currentSlide = 0;
+
+        // Criar os elementos das imagens dinamicamente
+        images.forEach((url, index) => {
+            const slide = document.createElement('div');
+            slide.classList.add('bg-slide');
+            slide.style.backgroundImage = `url('${url}')`;
+            if (index === 0) slide.classList.add('active');
+            slider.appendChild(slide);
+        });
+
+        const slides = document.querySelectorAll('.bg-slide');
+
+        // Função para alternar o cenário de fundo a cada 8 segundos
+        function nextSlide() {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+        setInterval(nextSlide, 8000);
+
+        // ==================== LÓGICA DA CALCULADORA ====================
+        const display = document.getElementById('display');
+
+        function hasMultipleDots(expression) {
+            const lastNumberMatch = expression.match(/[\d\.]+$/);
+            if (lastNumberMatch) {
+                return (lastNumberMatch[0].match(/\./g) || []).length > 1;
+            }
+            return false;
+        }
+
+        function appendValue(value) {
+            if (display.value === '') {
+                if (['+', '*', '/', ')'].includes(value)) return;
+                if (value === '(') {
+                    display.value = '(';
+                    return;
+                }
+            }
+
+            const lastChar = display.value.slice(-1);
+            const operators = ['+', '-', '*', '/'];
+            if (operators.includes(lastChar) && operators.includes(value)) {
+                display.value = display.value.slice(0, -1) + value;
+                return;
+            }
+
+            if (value === '.') {
+                if (hasMultipleDots(display.value + '.')) return;
+                if (display.value === '' || operators.includes(lastChar) || lastChar === '(') {
+                    display.value += '0.';
+                    return;
+                }
+            }
+
+            if (value === ')') {
+                let openCount = (display.value.match(/\(/g) || []).length;
+                let closeCount = (display.value.match(/\)/g) || []).length;
+                if (closeCount >= openCount) return;
+            }
+
+            if ((display.value === '' || lastChar === '(') && (value === '*' || value === '/')) {
+                return;
+            }
+
+            display.value += value;
+        }
+
+        function clearDisplay() {
+            display.value = '';
+        }
+
+        function backspace() {
+            display.value = display.value.slice(0, -1);
+        }
+
+        function calculate() {
+            if (display.value === '') {
+                display.value = '0';
+                return;
+            }
+            
+            try {
+                let expression = display.value.replace(/×/g, '*').replace(/÷/g, '/');
+                
+                if (expression.includes('/0') && !expression.includes('/0.')) {
+                    if (/\d+\/0(?!\.)/.test(expression)) {
+                        display.value = 'Erro';
+                        setTimeout(() => { if (display.value === 'Erro') clearDisplay(); }, 1500);
+                        return;
+                    }
+                }
+                
+                const result = Function('"use strict";return (' + expression + ')')();
+                
+                if (result === Infinity || result === -Infinity || isNaN(result)) {
+                    display.value = 'Erro';
+                    setTimeout(() => { if (display.value === 'Erro') clearDisplay(); }, 1500);
+                    return;
+                }
+                
+                let finalResult = parseFloat(result.toFixed(8));
+                display.value = finalResult.toString();
+            } catch (error) {
+                display.value = 'Erro';
+                setTimeout(() => { if (display.value === 'Erro') clearDisplay(); }, 1500);
+            }
+        }
+
+        // ==================== RELÓGIO FUNCIONAL ====================
+        function updateClock() {
+            const now = new Date();
+            
+            let hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            const ampmValue = hours >= 12 ? 'PM' : 'AM';
+            
+            hours = hours % 12;
+            hours = hours === 0 ? 12 : hours;
+            const hoursStr = hours.toString().padStart(2, '0');
+            
+            const timeString = `${hoursStr}:${minutes}:${seconds}`;
+            document.getElementById('timeDisplay').textContent = timeString;
+            document.getElementById('ampm').textContent = ampmValue;
+            
+            const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+            const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            
+            const weekday = weekdays[now.getDay()];
+            const month = months[now.getMonth()];
+            const day = now.getDate();
+            const year = now.getFullYear();
+            
+            const dateString = `${weekday}, ${day} de ${month} de ${year}`;
+            document.getElementById('dateDisplay').textContent = dateString;
+        }
+        
+        updateClock();
+        setInterval(updateClock, 1000);
+        
+        // ==================== SUPORTE PARA TECLADO ====================
+        document.addEventListener('keydown', (event) => {
+            const key = event.key;
+            if (/[0-9]/.test(key)) {
+                appendValue(key);
+                event.preventDefault();
+            } else if (key === '.') {
+                appendValue('.');
+                event.preventDefault();
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                appendValue(key);
+                event.preventDefault();
+            } else if (key === '(') {
+                appendValue('(');
+                event.preventDefault();
+            } else if (key === ')') {
+                appendValue(')');
+                event.preventDefault();
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+                event.preventDefault();
+            } else if (key === 'Backspace') {
+                backspace();
+                event.preventDefault();
+            } else if (key === 'Escape' || key === 'Delete') {
+                clearDisplay();
+                event.preventDefault();
+            } else if ((key === 'c' || key === 'C') && !event.ctrlKey) {
+                clearDisplay();
+                event.preventDefault();
+            }
+        });
+        
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('dragstart', (e) => e.preventDefault());
+        });
+        
+        const displayInput = document.getElementById('display');
+        displayInput.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab' && e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt') {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
